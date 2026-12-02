@@ -80,7 +80,9 @@ rubric の第一ソースは**調査ブリーフ / spec**（[brief-format](../te
 
 - flagged issues **のみ**修正する: "**Fix ONLY the flagged issues. Do not refactor.**"
 - 再 review は **fresh instance**（前 round の記憶を持たせない）
-- **MAX 3 iteration** — 失敗したら human に escalate。絶対に勝手に ship しない
+- **収束上限（基本 3 巡・条件付き MAX 5 巡）とエスカレーション条件**:
+  - **条件付き 5 巡自律続行**: 3 巡で無条件に停止して lead / human の GO を待つのではなく、**「毎巡の指摘件数が単調減少し、かつ実テストの RED→GREEN が伴っている場合」は MAX 5 iteration まで自律続行可**とする
+  - **即エスカレーション条件**: **「同じ指摘のループ停滞」** または **「仕様トレードオフ判断が必要な時」** は、巡数を待たず直ちに lead / human にエスカレーションする。5 巡で NICE に届かない場合も必ず escalate し、絶対に勝手に ship しない
 
 ## Batch（50+ 件の生成物）
 
@@ -102,7 +104,7 @@ rubric の第一ソースは**調査ブリーフ / spec**（[brief-format](../te
 | **Generate** | 通常生成 | output 完成 |
 | **Dual Review** | Moody Blues × Sticky Fingers 並列・同 rubric | 両方の verdict 取得 |
 | **Verdict Gate** | NICE or NAUGHTY 判定 | 両者 PASS or fix loop へ |
-| **Fix Until Nice** | flagged のみ修正 → fresh 再 review | NICE 到達 or 3 iter で escalate |
+| **Fix Until Nice** | flagged のみ修正 → fresh 再 review | NICE 到達 or 条件付き MAX 5 iter（ループ停滞・仕様判断は即 escalate） |
 
 詳細（reviewer prompt テンプレ、rubric 設計表、failure modes、metrics）: [reference/reviewer-template.md](reference/reviewer-template.md)
 

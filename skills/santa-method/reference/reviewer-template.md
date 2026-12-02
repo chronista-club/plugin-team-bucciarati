@@ -58,7 +58,7 @@ Be rigorous. Your job is to find problems, not to approve.
 
 | Failure Mode | 症状 | 緩和 |
 |---|---|---|
-| 無限 loop | reviewer が新 issue を出し続ける | MAX 3 iter で escalate |
+| 無限 loop | reviewer が新 issue を出し続ける / 同一指摘が往復する | 指摘件数が単調減少し実テスト RED→GREEN を伴う場合のみ MAX 5 iter まで自律続行。同じ指摘のループ停滞・仕様トレードオフ判断・5 iter 未収束は lead / human に escalate |
 | Rubber stamp | 両者が全部 PASS を連発 | adversarial prompt: "find problems, not approve" |
 | Subjective drift | スタイル好みを fail 化 | rubric を objective に絞る |
 | Fix regression | A 修正で B 発生 | fresh reviewer が次 round で検出 |
