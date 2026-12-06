@@ -3,7 +3,7 @@ name: formal-verification
 description: Chronista 流の形式検証・定理証明（Lean 4 構造モデル / Charon・Aeneas 実 Rust 抽出証明 / Quint 状態機械モデル検査と比較モード反例検証）を設計・生成・検証するスキル。開発の前後で4体のスタンド（Purple Haze / Spice Girl / Moody Blues / Sticky Fingers）が連携し、テストと並行して強く美しいコードの数学的・構造的正しさを保証する。
 metadata:
   triggers: Lean, Quint, Aeneas, 形式証明, 定理証明, 形式検証, formal, モデル検査
-  version: 0.23.0
+  version: 0.23.1
 ---
 
 ## ホスト共通の読み方
@@ -27,9 +27,21 @@ Simplicity（`data` / `calculations` / `actions`）の分類に沿って3つの�
 
 ---
 
-## 2つの導線（呼び出し方）
+## 3つの導線（呼び出し方）
 
-### 導線 ①：日々のコードレビューの一部（自動で効く）
+### 導線 ①：Spec-First Formal — 不可逆な状態遷移は実装前に Quint で固める
+
+認可（Authz / 失効境界）・課金・退会（アカウント削除 / Purge）・ノード間同期など、**不可逆な状態遷移やセキュリティ境界**を含む変更では、実装後にモデルを後付けするのではなく、`codeflow` の **Conception 〜 Spec 時点（実装コードを書く前）** に Quint 状態機械モデルを先行させる:
+
+1. **実装前に 150〜200 行のコンパクトな Quint モデル（`formal/quint/`）を書く**:
+   - 状態変数・遷移アクション・守るべき不変条件と、設計規則フラグを1つずつ外した比較モード期待表（現行 `ok` / 規則外し `ng` = `Invariant violated`）を最小構成で起こす。
+   - `bun formal/quint/check.ts` を回し、状態遷移の抜け・順序逆転・競合窓が起きないことを実装前に機械検証し、不変条件を合意する。
+2. **合意した不変条件と遷移ガードを実装へ展開する**:
+   - モデルで確定したガード条件・比較モードの失敗シナリオをそのまま Design と TDD のテストリストへ写し、手戻りと後段レビューの多巡ループを防ぐ。
+3. **実装完了後に対応表を閉じる**:
+   - `formal/quint/README.md` の「実装との対応表」を実コードの `path::function` に結び直す（純粋計算の核があれば Lean 4 / Aeneas を導線 ③ で並走追加する）。
+
+### 導線 ②：日々のコードレビューの一部（自動で効く）
 
 特別なコマンドを覚えなくても、通常のレビュー深度メニュー（`quick` / `deep` / `santa`）の中で形式検証が機能する:
 
@@ -42,7 +54,7 @@ Simplicity（`data` / `calculations` / `actions`）の分類に沿って3つの�
 - **adversarial（santa レビュー: Moody Blues × Sticky Fingers）**:
   - `formal/` を含む成果物に対し、Sticky Fingers が「嘘の証明（公理密輸・空虚な真・モデル捏造・比較モード八百長・mutation 感度不足）」を敵対的に味見し、両者 PASS まで出荷しない。
 
-### 導線 ②：形式検証を新規導入・拡張する（4スタンドの一貫リレー）
+### 導線 ③：形式検証を新規導入・拡張する（4スタンドの一貫リレー）
 
 自然文で各スタンドを直接、またはリレーで呼び出す:
 

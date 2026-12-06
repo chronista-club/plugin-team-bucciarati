@@ -4,7 +4,7 @@ description: 多 agent 敵対的検証 (adversarial verification) と収束 loop
   — Moody Blues × Sticky Fingers — が両方 PASS するまで output を出荷しない。high-stakes な成果物の ship
   前最終ゲート。
 metadata:
-  version: 0.23.0
+  version: 0.23.1
   origin: Ronald Skelton (RapportScore.ai) — chronista 適合 fork (via ECC)、team-bucciarati
     統合版
   tags: verification, adversarial, dual-review, convergence, quality-gate
@@ -50,14 +50,23 @@ Generate → Dual Review → Verdict Gate → Fix Until Nice
 
 通常の生成 workflow を変えない。santa は **post-generation の検証 layer** であり、生成戦略ではない。
 
-### 👀 Dual Review — Moody Blues × Sticky Fingers
+### 👀 Dual Review — Moody Blues × Sticky Fingers（Cross-Model 推奨）
 
-`Agent` tool で 2 reviewer を **1 message 内で並列起動**する:
+2 reviewer を **互いの評価を見せない独立コンテキストで並列起動**する:
 
-- **Reviewer B = Moody Blues**（品質ゲート視点: 実測チェック + 多視点レビュー）
-- **Reviewer C = Sticky Fingers**（嘘の味: claim 分解 + 敵対的検証）
+- **Reviewer B = Moody Blues**（品質ゲート視点: 実測チェック + 設計美・責務分離・規約順守レビュー）
+- **Reviewer C = Sticky Fingers**（嘘の味: claim 分解 + 境界条件・レース・反例の敵対的検証）
 
-定義の異なる 2 体を使うことで、同一定義 ×2 で起きる「両者が同じ盲点を持つ」reviewer agreement bias を構造的に減らす。
+定義の異なる 2 体に加え、**異種モデル交差（Cross-Model Dual Review）** を行うことで、同一モデルファミリー同士で起きる「両者が同じ思い込み・盲点を共有する」model-family agreement bias のリスクも構造的に軽減する:
+
+- **推奨ペア（Claude + Codex 両方が使える環境）**:
+  - **Moody Blues ＝ Claude**（文脈統合・設計美・規約順守に強い）
+  - **Sticky Fingers ＝ Codex**（`codex exec --sandbox read-only` 等。境界条件・状態遷移の抜け・反例探索に強い）
+  - 生成（実装）側が Claude なら Sticky Fingers を Codex に、生成側が Codex なら少なくとも片方（Moody Blues 等）を Claude に割り当て、**必ず「書いた側と別系統のモデル」を最低 1 体ぶつける**。
+- **Lead（Antigravity / Gemini）からの呼び出しと枠温存**:
+  - `~/.local/state/vp/usage-snapshot.json` の `engines` 内 `engine == "agy"` で、`gemini-5h >= 60%` または `gemini-weekly >= 60%`（リセット残り 24h 以内は `>= 85%`）の温存モードに入っている場合は、内部 subagent を使わず Claude × Codex に委譲する。
+- **単一エンジン環境のフォールバック**:
+  - 片方のエンジンしか利用できない環境では、ホストのサブエージェント機能（Claude の `Agent` 等）で独立 2 インスタンスを並列起動する（単一セッション内の自己レビューは不可）。
 
 Critical invariants:
 
@@ -80,7 +89,9 @@ rubric の第一ソースは**調査ブリーフ / spec**（[brief-format](../te
 
 - flagged issues **のみ**修正する: "**Fix ONLY the flagged issues. Do not refactor.**"
 - 再 review は **fresh instance**（前 round の記憶を持たせない）
-- **MAX 3 iteration** — 失敗したら human に escalate。絶対に勝手に ship しない
+- **収束上限（基本 3 巡・条件付き MAX 5 巡）とエスカレーション条件**:
+  - **条件付き 5 巡自律続行**: 3 巡で無条件に停止して lead / human の GO を待つのではなく、**「毎巡の指摘件数が単調減少し、かつ実テストの RED→GREEN が伴っている場合」は MAX 5 iteration まで自律続行可**とする
+  - **即エスカレーション条件**: **「同じ指摘のループ停滞」** または **「仕様トレードオフ判断が必要な時」** は、巡数を待たず直ちに lead / human にエスカレーションする。5 巡で NICE に届かない場合も必ず escalate し、絶対に勝手に ship しない
 
 ## Batch（50+ 件の生成物）
 
@@ -102,10 +113,10 @@ rubric の第一ソースは**調査ブリーフ / spec**（[brief-format](../te
 | **Generate** | 通常生成 | output 完成 |
 | **Dual Review** | Moody Blues × Sticky Fingers 並列・同 rubric | 両方の verdict 取得 |
 | **Verdict Gate** | NICE or NAUGHTY 判定 | 両者 PASS or fix loop へ |
-| **Fix Until Nice** | flagged のみ修正 → fresh 再 review | NICE 到達 or 3 iter で escalate |
+| **Fix Until Nice** | flagged のみ修正 → fresh 再 review | NICE 到達 or 条件付き MAX 5 iter（ループ停滞・仕様判断は即 escalate） |
 
 詳細（reviewer prompt テンプレ、rubric 設計表、failure modes、metrics）: [reference/reviewer-template.md](reference/reviewer-template.md)
 
-## ホスト差分
+## ホスト差分と異種モデル実行
 
-独立した2名の reviewer をホストのサブエージェント機能で起動する。Claude の Agent やモデル名は例であり、利用可能な既定モデルと対応する委譲ツールを使う。独立実行が利用できなければ、その制約を伝え、独立レビュー完了と判定しない。
+独立した 2 名の reviewer を、利用可能な別系統エンジン（Claude × Codex の Cross-Model 実行を推奨）またはホストのサブエージェント機能で起動する。Codex CLI を reviewer として呼ぶ場合は `agents/<role>.md` の役割定義と [reference/reviewer-template.md](reference/reviewer-template.md) の rubric を渡し、コミットライン厳守のため read-only サンドボックス（`codex exec --sandbox read-only` 等）で実行する。独立実行が利用できなければ、その制約を伝え、独立レビュー完了と判定しない。
