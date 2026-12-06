@@ -81,6 +81,11 @@ JoJo Part 5「チーム・ブチャラティ」をモチーフにした4体の�
 2. **コミットラインを越えない** — どのスタンドも commit / push / PR / deploy をしない
 3. **santa の独立性** — dual review 中、Moody Blues と Sticky Fingers は互いの評価を見ない（メインセッションが集約する）
 
-## Claude 以外でのチーム実行
+## マルチエンジン適材適所と Claude 以外での実行
 
-ロスター表の opus / sonnet と agents frontmatter は Claude の配分。他ホストでは既定モデルを使い、対応モデルを捏造しない。サブエージェント機能があれば `agents/<role>.md` 本文を指示として渡す。無ければ同名の共有 role skill を直接使い、単一セッションの検証であることを明記する。独立レビューとは扱わない。
+ロスター表の opus / sonnet と agents frontmatter は Claude 実行時の配分。他ホストでは既定モデルを使い、対応モデルを捏造しない。サブエージェント機能または別エンジン CLI があれば `agents/<role>.md` 本文を指示として渡す（無ければ同名の共有 role skill を直接使い、単一セッションの検証であることを明記する。独立レビューとは扱わない）。
+
+複数エンジンが使える環境（VP 等、`mem_1ChjqQY4zNeeZKCLSUoNhu`）での適材適所の目安:
+
+- **調査（Purple Haze 相当）**: 検索・ロングコンテキストに強い **Gemini**（Neon / Carbon 等）が第一選択（ただし `~/.local/state/vp/usage-snapshot.json` の `gemini-5h >= 60%` または `gemini-weekly >= 60%`［リセット残り 24h 以内は `>= 85%`］の温存時は Claude / Codex へ委譲）。局所バグ原因特定は Codex も有効。
+- **敵対的検証（santa-method: Moody Blues × Sticky Fingers）**: 同系統モデルの盲点共有を防ぐため、**Moody Blues ＝ Claude** × **Sticky Fingers ＝ Codex**（read-only 実行）のように生成側と別系統のモデルを交差させることを推奨する。
