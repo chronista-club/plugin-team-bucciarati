@@ -57,14 +57,14 @@ Generate → Dual Review → Verdict Gate → Fix Until Nice
 - **Reviewer B = Moody Blues**（品質ゲート視点: 実測チェック + 設計美・責務分離・規約順守レビュー）
 - **Reviewer C = Sticky Fingers**（嘘の味: claim 分解 + 境界条件・レース・反例の敵対的検証）
 
-定義の異なる 2 体に加え、**異種モデル交差（Cross-Model Dual Review）** を行うことで、同一モデルファミリー同士で起きる「両者が同じ思い込み・盲点を共有する」model-family agreement bias まで構造的に排除する:
+定義の異なる 2 体に加え、**異種モデル交差（Cross-Model Dual Review）** を行うことで、同一モデルファミリー同士で起きる「両者が同じ思い込み・盲点を共有する」model-family agreement bias のリスクも構造的に軽減する:
 
 - **推奨ペア（Claude + Codex 両方が使える環境）**:
   - **Moody Blues ＝ Claude**（文脈統合・設計美・規約順守に強い）
   - **Sticky Fingers ＝ Codex**（`codex exec --sandbox read-only` 等。境界条件・状態遷移の抜け・反例探索に強い）
   - 生成（実装）側が Claude なら Sticky Fingers を Codex に、生成側が Codex なら少なくとも片方（Moody Blues 等）を Claude に割り当て、**必ず「書いた側と別系統のモデル」を最低 1 体ぶつける**。
 - **Lead（Antigravity / Gemini）からの呼び出しと枠温存**:
-  - `~/.local/state/vp/usage-snapshot.json` の `agy` 使用率が閾値（`gemini-5h < 60%` かつ通常時 `gemini-weekly < 60%`、リセット残り 24h 以内 `< 85%`）を超えて温存モードに入っている場合は、内部 subagent を使わず Claude × Codex に委譲する。
+  - `~/.local/state/vp/usage-snapshot.json` の `engines` 内 `engine == "agy"` で、`gemini-5h >= 60%` または `gemini-weekly >= 60%`（リセット残り 24h 以内は `>= 85%`）の温存モードに入っている場合は、内部 subagent を使わず Claude × Codex に委譲する。
 - **単一エンジン環境のフォールバック**:
   - 片方のエンジンしか利用できない環境では、ホストのサブエージェント機能（Claude の `Agent` 等）で独立 2 インスタンスを並列起動する（単一セッション内の自己レビューは不可）。
 

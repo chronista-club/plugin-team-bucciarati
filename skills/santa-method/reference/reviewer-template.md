@@ -62,7 +62,7 @@ Be rigorous. Your job is to find problems, not to approve.
 | Rubber stamp | 両者が全部 PASS を連発 | adversarial prompt: "find problems, not approve" |
 | Subjective drift | スタイル好みを fail 化 | rubric を objective に絞る |
 | Fix regression | A 修正で B 発生 | fresh reviewer が次 round で検出 |
-| Agreement bias | 両者が同じ盲点 | 定義の異なる 2 体（MB × SF）に加え、**異種モデル交差（Claude × Codex — 生成側と別系統モデルを最低 1 体入れる）** で model-family bias まで排除。critical なら 3 人目 or human |
+| Agreement bias | 両者が同じ盲点 | 定義の異なる 2 体（MB × SF）に加え、**異種モデル交差（Claude × Codex — 生成側と別系統モデルを最低 1 体入れる）** で model-family bias も軽減。critical なら 3 人目 or human |
 | Cost 爆発 | 大型 output で iter 過多 | batch sampling、budget cap |
 
 ## Metrics（振り返り用）
