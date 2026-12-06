@@ -50,14 +50,23 @@ Generate → Dual Review → Verdict Gate → Fix Until Nice
 
 通常の生成 workflow を変えない。santa は **post-generation の検証 layer** であり、生成戦略ではない。
 
-### 👀 Dual Review — Moody Blues × Sticky Fingers
+### 👀 Dual Review — Moody Blues × Sticky Fingers（Cross-Model 推奨）
 
-`Agent` tool で 2 reviewer を **1 message 内で並列起動**する:
+2 reviewer を **互いの評価を見せない独立コンテキストで並列起動**する:
 
-- **Reviewer B = Moody Blues**（品質ゲート視点: 実測チェック + 多視点レビュー）
-- **Reviewer C = Sticky Fingers**（嘘の味: claim 分解 + 敵対的検証）
+- **Reviewer B = Moody Blues**（品質ゲート視点: 実測チェック + 設計美・責務分離・規約順守レビュー）
+- **Reviewer C = Sticky Fingers**（嘘の味: claim 分解 + 境界条件・レース・反例の敵対的検証）
 
-定義の異なる 2 体を使うことで、同一定義 ×2 で起きる「両者が同じ盲点を持つ」reviewer agreement bias を構造的に減らす。
+定義の異なる 2 体に加え、**異種モデル交差（Cross-Model Dual Review）** を行うことで、同一モデルファミリー同士で起きる「両者が同じ思い込み・盲点を共有する」model-family agreement bias まで構造的に排除する:
+
+- **推奨ペア（Claude + Codex 両方が使える環境）**:
+  - **Moody Blues ＝ Claude**（文脈統合・設計美・規約順守に強い）
+  - **Sticky Fingers ＝ Codex**（`codex exec --sandbox read-only` 等。境界条件・状態遷移の抜け・反例探索に強い）
+  - 生成（実装）側が Claude なら Sticky Fingers を Codex に、生成側が Codex なら少なくとも片方（Moody Blues 等）を Claude に割り当て、**必ず「書いた側と別系統のモデル」を最低 1 体ぶつける**。
+- **Lead（Antigravity / Gemini）からの呼び出しと枠温存**:
+  - `~/.local/state/vp/usage-snapshot.json` の `agy` 使用率が閾値（`gemini-5h < 60%` かつ通常時 `gemini-weekly < 60%`、リセット残り 24h 以内 `< 85%`）を超えて温存モードに入っている場合は、内部 subagent を使わず Claude × Codex に委譲する。
+- **単一エンジン環境のフォールバック**:
+  - 片方のエンジンしか利用できない環境では、ホストのサブエージェント機能（Claude の `Agent` 等）で独立 2 インスタンスを並列起動する（単一セッション内の自己レビューは不可）。
 
 Critical invariants:
 
@@ -108,6 +117,6 @@ rubric の第一ソースは**調査ブリーフ / spec**（[brief-format](../te
 
 詳細（reviewer prompt テンプレ、rubric 設計表、failure modes、metrics）: [reference/reviewer-template.md](reference/reviewer-template.md)
 
-## ホスト差分
+## ホスト差分と異種モデル実行
 
-独立した2名の reviewer をホストのサブエージェント機能で起動する。Claude の Agent やモデル名は例であり、利用可能な既定モデルと対応する委譲ツールを使う。独立実行が利用できなければ、その制約を伝え、独立レビュー完了と判定しない。
+独立した 2 名の reviewer を、利用可能な別系統エンジン（Claude × Codex の Cross-Model 実行を推奨）またはホストのサブエージェント機能で起動する。Codex CLI を reviewer として呼ぶ場合は `agents/<role>.md` の役割定義と [reference/reviewer-template.md](reference/reviewer-template.md) の rubric を渡し、コミットライン厳守のため read-only サンドボックス（`codex exec --sandbox read-only` 等）で実行する。独立実行が利用できなければ、その制約を伝え、独立レビュー完了と判定しない。
