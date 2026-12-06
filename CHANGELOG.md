@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-06
+
+### Changed
+- `santa-method` / `team-bucciarati`: Dual Review に異種モデル交差検証（Cross-Model Dual Review: Moody Blues = Claude × Sticky Fingers = Codex 等、生成側と別系統モデルを最低 1 体投入）と 3 エンジン適材適所・Gemini usage 温存閾値（`mem_1ChjqQY4zNeeZKCLSUoNhu`）を導入 (#5)。
+- `santa-method`: 指摘件数が単調減少し実テスト RED→GREEN を伴う場合に限り収束上限を条件付き 5 巡まで緩和 (#4)。
+- `formal-verification`: 不可逆な状態遷移における Spec-First Formal の導線を追加 (#3)。
+
 ## [0.23.0] - 2026-11-28
 
 ### Changed
