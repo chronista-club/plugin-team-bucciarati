@@ -74,7 +74,7 @@ Critical invariants:
 2. **同 input・同 rubric** — spec + 成果物 + rubric のみを両者に渡す
 3. **構造化 verdict** — prose ではなく PASS/FAIL + checks（テンプレは [reference/reviewer-template.md](reference/reviewer-template.md)）
 
-rubric の第一ソースは**調査ブリーフ / spec**（[brief-format](../team-bucciarati/reference/brief-format.md)）。無ければ reference の rubric 設計表から起こす。**vague rubric は vague review しか生まない** — 全 criterion に objective pass/fail 条件を持たせる。
+rubric の第一ソースは**調査ブリーフ / spec**（[brief-format](../team-bucciarati/reference/brief-format.md)）。無ければ reference の rubric 設計表から起こす。**vague rubric は vague review しか生まない** — 全 criterion に objective pass/fail 条件を持たせる。また、**明示的な Non-goal（信頼境界・責務外）** — 既存のコンパイラ・型検査器・標準ツール・上流契約に何を委譲し、何をこの成果物の責務外とするか — を必ず rubric に含める（Non-goal なき敵対的検証は、実運用で起こり得ない無限の合成パズルを生む）。
 
 ### 🎯 Verdict Gate（NICE or NAUGHTY）
 
@@ -85,13 +85,21 @@ rubric の第一ソースは**調査ブリーフ / spec**（[brief-format](../te
 
 片方だけが捕捉した issue も **real な issue** — もう一方の盲点こそ santa が排除すべき failure mode。部分点なし。
 
-### 🔧 Fix Until Nice（収束 loop）
+### 🔧 Fix Until Nice（収束 loop）と外部観測サーキットブレーカー
 
 - flagged issues **のみ**修正する: "**Fix ONLY the flagged issues. Do not refactor.**"
 - 再 review は **fresh instance**（前 round の記憶を持たせない）
-- **収束上限（基本 3 巡・条件付き MAX 5 巡）とエスカレーション条件**:
-  - **条件付き 5 巡自律続行**: 3 巡で無条件に停止して lead / human の GO を待つのではなく、**「毎巡の指摘件数が単調減少し、かつ実テストの RED→GREEN が伴っている場合」は MAX 5 iteration まで自律続行可**とする
-  - **即エスカレーション条件**: **「同じ指摘のループ停滞」** または **「仕様トレードオフ判断が必要な時」** は、巡数を待たず直ちに lead / human にエスカレーションする。5 巡で NICE に届かない場合も必ず escalate し、絶対に勝手に ship しない
+- **外部観測サーキットブレーカー（戦場点検ゲート / `mem_1Chnt3LnN7Vzv2QmbA1AKF`）**:
+  - **原理**: どれだけモデルが賢くなっても、ループ内部の当事者からは「前提構造（フレーム・戦場）自体の誤り」を検知できない（むしろモデルが賢いほど、誤った前提の中でも反例発見 → TDD 修正の局所最適を鮮やかに回し続けてしまう）。
+  - **強制停止トリガー（いずれか 1 つ該当で「直して再レビュー」を即停止）**:
+    1. **巡数シグナル**: 同一対象で **3 巡を終えても収束しない** とき（条件付き MAX 5 巡に進む前にも必ず一度この戦場点検を通す。指摘件数が単調減少せず、毎巡別種のコーナーケースが湧く横ばいモグラ叩きは 3 巡時点で即停止。**絶対上限 5 巡**）
+    2. **規模膨張シグナル（LOC 異常値）**: 指摘対応の積み重ねで、**補助スクリプト・検査層・アダプタ等の変更行数が本体の変更規模の数倍（目安 3 倍以上、または単一補助ファイルで +500 行超）** に膨張したとき
+    3. **オラクル再発明シグナル**: 既存のコンパイラ・型検査器・標準ツール・DB エンジンが既に持つ機能や出力成果物（AST / `.stringsdata` / schema 等）を、手書きパーサーや正規表現で再実装し始めたとき
+  - **発火時の必須アクション（「もっと丁寧に直す」を禁止し、系外へ出る）**:
+    1. **戦場は正しいか？**: 既存のコンパイラ出力・型システム・標準ツール・上流契約を使えば、膨張した補助コード自体を丸ごと消せないか？
+    2. **境界（Non-goal）が抜けていないか？**: 本来そのモジュールが保証すべき不変条件（Invariants）を超え、無限の合成パズルを rubric に入れていないか？
+    3. **判断とエスカレーション**: 構造転換で解決するなら積み上げたパッチを捨てて構造を組み替える。仕様境界やトレードオフ判断が必要な場合、または **同じ指摘のループ停滞・5 巡未収束** の場合は、直ちに lead / human（外部観測者）にエスカレーションし、絶対に勝手に ship しない
+  - **条件付き 5 巡自律続行の許容範囲**: 上記の戦場点検をクリアした上で、**「構造膨張やオラクル再発明が無く、毎巡の指摘件数が単調減少し、かつ実テストの RED→GREEN が伴っている場合」に限り MAX 5 iteration まで自律続行可**とする
 
 ## Batch（50+ 件の生成物）
 
