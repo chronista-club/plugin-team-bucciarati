@@ -31,6 +31,15 @@ class Distribution(unittest.TestCase):
         for stand in ['purple-haze', 'spice-girl', 'moody-blues', 'sticky-fingers']:
             agent_text = (ROOT/f'agents/{stand}.md').read_text()
             self.assertIn('formal-verification', agent_text, f'{stand} must reference formal-verification skill')
+        santa_skill = (ROOT/'skills/santa-method/SKILL.md').read_text()
+        santa_template = (ROOT/'skills/santa-method/reference/reviewer-template.md').read_text()
+        self.assertIn('外部観測サーキットブレーカー', santa_skill)
+        self.assertIn('Non-goal', santa_skill)
+        self.assertIn('Non-Goals', santa_template)
+        self.assertIn('Frame Blindness', santa_template)
+        for reviewer in ['moody-blues', 'sticky-fingers']:
+            rev_text = (ROOT/f'agents/{reviewer}.md').read_text()
+            self.assertIn('Non-goal', rev_text, f'{reviewer} must enforce Non-goal boundary and structural escalation')
 
     def test_local_references_and_hook_scripts(self):
         for path in [ROOT/'README.md',*(ROOT/'skills').rglob('*.md'),*(ROOT/'commands').glob('*.md'),*(ROOT/'docs').rglob('*.md'),*(ROOT/'agents').rglob('*.md')]:
