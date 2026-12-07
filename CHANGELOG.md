@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.2] - 2026-12-08
+
+### Changed
+- `santa-method`（`SKILL.md` / `reference/reviewer-template.md`）: ループ内部からは前提構造（フレーム・戦場）自体の誤りを検知できない Frame Blindness を防ぐ **外部観測サーキットブレーカー（戦場点検ゲート）**（3 巡終了時点検・補助コード膨張シグナル・既存オラクル再発明シグナル、`mem_1Chnt3LnN7Vzv2QmbA1AKF`）と、Rubric への明示的な **Non-Goals（信頼境界・責務外）** 必須化を導入 (#6)。
+- `agents/sticky-fingers.md` / `agents/moody-blues.md`: Non-goal 信頼境界の尊重と、車輪の再発明による補助層肥大化を個別の重箱の隅ではなく「既存の標準ツール／コンパイラ出力への構造転換」として昇華報告する規律を追加 (#6)。
+
 ## [0.23.1] - 2026-12-06
 
 ### Changed

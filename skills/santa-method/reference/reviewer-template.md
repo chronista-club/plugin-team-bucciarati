@@ -16,6 +16,9 @@ You are an independent quality reviewer. You have NOT seen any other review of t
 ## Evaluation Rubric
 {rubric}
 
+## Scope & Explicit Non-Goals (Trust Boundary)
+{non_goals}
+
 ## Instructions
 Evaluate the output against EACH rubric criterion. For each:
 - PASS: criterion fully met, no issues
@@ -58,7 +61,8 @@ Be rigorous. Your job is to find problems, not to approve.
 
 | Failure Mode | 症状 | 緩和 |
 |---|---|---|
-| 無限 loop | reviewer が新 issue を出し続ける / 同一指摘が往復する | 指摘件数が単調減少し実テスト RED→GREEN を伴う場合のみ MAX 5 iter まで自律続行。同じ指摘のループ停滞・仕様トレードオフ判断・5 iter 未収束は lead / human に escalate |
+| 無限 loop | reviewer が新 issue を出し続ける / 同一指摘が往復する | 3 巡終了時に外部観測サーキットブレーカー（戦場点検）を発火。構造膨張が無く指摘件数が単調減少し実テスト RED→GREEN を伴う場合のみ MAX 5 iter まで自律続行。同じ指摘のループ停滞・仕様判断・5 iter 未収束は lead / human に escalate |
+| Frame Blindness（戦場の誤り・局所最適ループ） | 既存のコンパイラ・標準ツール出力を使えば不要な補助層（手書きパーサー等）が本体の数倍に膨張し、毎巡別種の重箱の隅が湧き続ける | 補助コード膨張（本体の 3 倍以上 or +500 行超）やオラクル再発明を検知した時点でパッチ積み増しを即停止。既存ツール出力への構造転換を行うか、rubric に明示的な Non-Goals（信頼境界）を切って人間（外部観測者）へ escalate |
 | Rubber stamp | 両者が全部 PASS を連発 | adversarial prompt: "find problems, not approve" |
 | Subjective drift | スタイル好みを fail 化 | rubric を objective に絞る |
 | Fix regression | A 修正で B 発生 | fresh reviewer が次 round で検出 |
