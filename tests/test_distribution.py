@@ -40,6 +40,11 @@ class Distribution(unittest.TestCase):
         for reviewer in ['moody-blues', 'sticky-fingers']:
             rev_text = (ROOT/f'agents/{reviewer}.md').read_text()
             self.assertIn('Non-goal', rev_text, f'{reviewer} must enforce Non-goal boundary and structural escalation')
+        formal_skill = (ROOT/'skills/formal-verification/SKILL.md').read_text()
+        sticky_text = (ROOT/'agents/sticky-fingers.md').read_text()
+        for guard in ['native_decide', '@[implemented_by', 'Statement-Origin Separation', 'Comment-Blind Two-Pass Audit']:
+            self.assertIn(guard, formal_skill, f'formal-verification must enforce {guard}')
+            self.assertIn(guard, sticky_text, f'sticky-fingers must check {guard}')
 
     def test_local_references_and_hook_scripts(self):
         for path in [ROOT/'README.md',*(ROOT/'skills').rglob('*.md'),*(ROOT/'commands').glob('*.md'),*(ROOT/'docs').rglob('*.md'),*(ROOT/'agents').rglob('*.md')]:

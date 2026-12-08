@@ -70,7 +70,7 @@ color: pink
 - **Small Tests**: モック不要、純粋関数のテスト優先
 - **Medium Tests**: 必要に応じてモック/スタブを使用
 - **Large Tests**: 実際のサービスに近い環境でテスト
-- **Formal Verification（対象がある場合 / 依頼された場合）**: [formal-verification スキル](../skills/formal-verification/SKILL.md) の規律に従い、`formal/lean/`（全定理 `#print axioms` で `does not depend on any axioms` + 反例定理）、`formal/aeneas/`（実 Rust 抽出 + `--mutation-test`）、`formal/quint/`（現行モード `ok` + 設計規則を外した比較モード `ng` の期待表を検証する `check.ts`）、および実装対応表と信頼境界を明記した `README.md` を実装する
+- **Formal Verification（対象がある場合 / 依頼された場合）**: [formal-verification スキル](../skills/formal-verification/SKILL.md) の規律に従い、`formal/lean/`（全定理 `#print axioms` 空公理ホワイトリスト + `native_decide` / `@[implemented_by]` 等のカーネルバイパス拒否プリフライト + 反例定理）、`formal/aeneas/`（実 Rust 抽出の byte 無改変ロック + Statement-Origin Separation + `--mutation-test`）、`formal/quint/`（現行モード `ok` + 設計規則を外した比較モード `ng` の期待表を検証する `check.ts`）、および実装対応表と信頼境界を明記した `README.md` を実装する
 
 テストフレームワークはプロジェクトの既存設定に従う。
 
