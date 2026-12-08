@@ -52,7 +52,7 @@ Simplicity（`data` / `calculations` / `actions`）の分類に沿って3つの�
 - **deep（8観点並列）**:
   - Pass 4（Spice Girl: testing）でテストピラミッドと合わせて **Formal Coverage**（構造法則・状態遷移の未検証ギャップ）を点検する。
 - **adversarial（santa レビュー: Moody Blues × Sticky Fingers）**:
-  - `formal/` を含む成果物に対し、Sticky Fingers が「嘘の証明（公理密輸・空虚な真・モデル捏造・比較モード八百長・mutation 感度不足）」を敵対的に味見し、両者 PASS まで出荷しない。
+  - `formal/` を含む成果物に対し、Sticky Fingers が **コメント盲目 2 パス監査（Comment-Blind Two-Pass Audit）** で「嘘の証明（公理・カーネルバイパス密輸・Statement-Origin 汚染・空虚な真・モデル捏造・比較モード八百長・mutation 感度不足）」を敵対的に味見し、両者 PASS まで出荷しない。
 
 ### 導線 ③：形式検証を新規導入・拡張する（4スタンドの一貫リレー）
 
@@ -79,10 +79,14 @@ Simplicity（`data` / `calculations` / `actions`）の分類に沿って3つの�
   ```sh
   lean -DwarningAsError=true formal/lean/<Name>Core.lean
   ```
-- **空公理（構成的証明）の鉄則**:
+- **空公理（構成的証明）とカーネルバイパス封鎖の鉄則**:
   - すべての構造定理・補助定理の直後に `#print axioms <theorem_name>` を置く。
-  - 全定理が **`does not depend on any axioms`** と報告することを確認する。
-  - **`sorry`、追加の `axiom`、`Classical.choice`、`propext`、`Quot.sound` は一切使わない。**
+  - 全定理が **`does not depend on any axioms`** と報告することを **完全ホワイトリスト方式（空集合のみ許容）** で確認する。
+  - **`sorry`、`admit`、追加の `axiom`、`Classical.choice`、`propext`、`Quot.sound` は一切使わない。**
+  - **Lean 4 コンパイラ・elaborator 抜け道の静的プリフライト拒否（`formal/lean/check.ts`）**: `#print axioms` だけではすり抜ける／コード生成器や elaborator IO を引き込む以下の主要抜け道を、コメント除去後のソースに対する静的プリフライトで default-deny 拒否する（※構文検査は主要な抜け道に対する実務防御であり、完全な独立リプレイ検査ではないことも信頼境界として自覚する）:
+    - コンパイラ評価バイパス: `native_decide`（および公理出力への `Lean.ofReduceBool` / `Lean.trustCompiler` 混入）
+    - 実行時実装すり替え属性: `@[implemented_by` / `@[extern` / `@[csimp`
+    - Elaboration メタプログラム・非安全定義: `run_cmd` / `by_elab` / `elab ` / `macro ` / `initialize` / `builtin_initialize` / `unsafe `
   - Lean 標準ライブラリの一部の補題や `String` 操作が `propext` / `Classical.choice` を引く場合は、`List Char` や構成的な補助関数で直接記述する。
 - **反例定理（Negative Theorems）を含める**:
   - 「現在の規則なら成り立つ」だけでなく、「規則を外した誤実装（例: `None` の省略、辞書のシャドウイング、フィルタと rename の順序逆転）では壊れる」ことも定理として構成的に証明する。
@@ -91,10 +95,14 @@ Simplicity（`data` / `calculations` / `actions`）の分類に沿って3つの�
 
 Rust プロジェクトで、手書きモデルだけでなく実 Cargo crate のコードそのものを証明したい場合に導入する:
 
-- **実 crate からの直接抽出**:
+- **実 crate からの直接抽出と生成定義の無改変ロック**:
   - 別 crate に写した模造コードや手書き代替実装は使わない。`charon cargo --preset=aeneas ...` で実 Cargo crate から LLBC を抽出し、`aeneas` で Lean コードを生成する。
+  - **抽出生成物の byte 無改変検証**: `aeneas` の生出力（`.raw.lean`）の宣言本体には一切手編集を加えない（型キャリア等の互換 import 1 行が必要な場合も `check.ts` で固定アンカー置換のみを行い、全抽出宣言が `.raw.lean` と byte 完全一致することを機械検証する）。
   - 生成定義を `lake build` し、`lake env lean -DwarningAsError=true <Name>Proof.lean` で期待仕様（`Result.ok` に包んだ期待値＝正常終了＋値一致）との一致を証明する。
-  - 各定理に `#print axioms` を置き、`sorryAx`・`Classical.choice`・独自公理を拒否する（Aeneas 生成基盤が要求する `propext`, `Quot.sound` のみ許容）。
+- **Statement-Origin Separation（定理主張の出自分離）と公理ホワイトリスト**:
+  - トップレベル検証定理（`*_matches_spec` 等）の **主張（statement: 前提・対象呼び出し・期待値）** に現れる記号は「Aeneas 生成定義・Lean 基礎型・人間がレビューする宣言的 Spec 定義」のみに限定し、証明を通す都合で作った補助関数・tactic ラッパーを定理の主張側に混入させない（ゴールのすり替え防止）。
+  - `Proof.lean` および互換シムに対しても、手書き Lean と同じ静的プリフライト（`native_decide` / `@[implemented_by` / `@[extern` / `@[csimp` / `run_cmd` / `by_elab` / `elab ` / `macro ` / `initialize` / `builtin_initialize` / `unsafe ` 拒否）をかける。
+  - 各定理に `#print axioms` を置き、**ホワイトリスト `{"propext", "Quot.sound"}` 以外の公理**（`sorryAx`・`Classical.choice`・`Lean.ofReduceBool`・`Lean.trustCompiler`・独自公理）が 1 つでも混入したら即 FAIL とする。
 - **Mutation Test（感度検証）**:
   - `bun formal/aeneas/check.ts --mutation-test` を用意する。
   - 一時コピー上で対象メソッドを1つずつ意図的に壊し（例: `Some` の代わりに `None` を返す、スライスを空にする）、再抽出・再証明して **「壊した対象定理だけが `sorryAx` で失敗し、残りの定理は通ること」** を確認する。元の作業ツリーは `finally` で無傷に保つ。
@@ -122,10 +130,11 @@ Rust プロジェクトで、手書きモデルだけでなく実 Cargo crate �
 
 ## Sticky Fingers の「証明の嘘の味」チェックリスト
 
-`formal/` をレビューするとき、Sticky Fingers（および Moody Blues）は以下の欺瞞を暴く:
+`formal/` をレビューするとき、Sticky Fingers（および Moody Blues）はまず **コメント盲目 2 パス監査（Comment-Blind Two-Pass Audit）** — コード内のコメント・`// SAFETY:`・README の主張を一旦「未信頼データ」として伏せ、実コードの型・分岐・演算・ビルド設定だけから必要な事前条件と不変条件を先に逆算してから定理・README と突き合わせる手順 — で確証バイアスを断ち、以下の欺瞞を暴く:
 
-1. **公理の密輸**: `#print axioms` が抜けている定理はないか。`sorry` / `sorryAx` / `axiom` / `Classical.choice`（手書き Lean では `propext` / `Quot.sound` も）が混入していないか。
-2. **空虚な真（Vacuous Truth）**: 前提条件が矛盾または強すぎて中身を検証せずに成立していないか。定数フラグの値そのものを不変条件の判定式に使っていないか。
-3. **モデルの捏造（Model-Code Drift）**: 証明を通すために、実コードには存在しないガードや正規化をモデル側にだけ都合よく足していないか。実コードの分岐順とモデルの分岐順が一致しているか。
-4. **比較モードの八百長と Mutation 感度**: Quint の `ng` 期待モードが、本当にその設計規則を外した反例（`Invariant violated`）で落ちているか。無関係なエラーや自明な定数判定で落ちたふりをしていないか。Aeneas の `--mutation-test` で壊した対象定理だけが `sorryAx` で落ちて残り定理が通るか。
-5. **信頼境界の欺瞞**: README の対応表に存在しない関数・定理が書かれていないか。捨象した前提を隠して過剰な保証を謳っていないか。
+1. **公理とカーネルバイパスの密輸**: `#print axioms` が抜けている定理はないか。ホワイトリスト外の公理（`sorry` / `sorryAx` / `axiom` / `Classical.choice` / `Lean.ofReduceBool` / `Lean.trustCompiler`、手書き Lean では `propext` / `Quot.sound` も）や、`native_decide`・`@[implemented_by]`・`@[extern]`・`@[csimp]`・`run_cmd`・`by_elab`・`elab`・`macro`・`initialize`・`builtin_initialize`・`unsafe` による抜け道が混入していないか。`check.ts` がこれらを機械拒否しているか。
+2. **定理主張の汚染（Statement-Origin Separation 違反）**: トップレベル定理の statement に証明都合の補助ラッパーが混入して主張が弱められていないか。Aeneas 抽出 `.lean` に手編集が混入していないか。
+3. **空虚な真（Vacuous Truth）**: 前提条件が矛盾または強すぎて中身を検証せずに成立していないか。定数フラグの値そのものを不変条件の判定式に使っていないか。
+4. **モデルの捏造（Model-Code Drift）**: 証明を通すために、実コードには存在しないガードや正規化をモデル側にだけ都合よく足していないか。実コードの分岐順とモデルの分岐順が一致しているか。
+5. **比較モードの八百長と Mutation 感度**: Quint の `ng` 期待モードが、本当にその設計規則を外した反例（`Invariant violated`）で落ちているか。無関係なエラーや自明な定数判定で落ちたふりをしていないか。Aeneas の `--mutation-test` で壊した対象定理だけが `sorryAx` で落ちて残り定理が通るか。
+6. **信頼境界の欺瞞**: README の対応表に存在しない関数・定理が書かれていないか。捨象した前提（特に `Charon / Aeneas` の対象外である `unsafe` Rust・生ポインタ・FFI・バイトレイアウト UB 等）を隠して過剰な保証を謳っていないか（将来 `unsafe` Rust の UB 不在証明自体が必要になった場合は MIR 操作的意味論ベースの検証器 `google/anneal` 等の成熟度を別途評価する）。
