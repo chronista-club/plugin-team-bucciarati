@@ -6,7 +6,7 @@ description: JoJo Part 5 Stand-themed quality team for strong, beautiful code �
   review depth, or how to call the stands.
 metadata:
   triggers: チーム, ブチャラティ, スタンド, team, deep レビュー, santa レビュー
-  version: 0.23.2
+  version: 0.24.0
 ---
 
 ## ホスト共通の読み方
