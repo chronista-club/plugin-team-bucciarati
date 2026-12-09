@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-09
+
+### Added
+- `formal-verification` / `agents/{sticky-fingers,moody-blues,spice-girl}.md`: `google/anneal` の AI 証明監査（`anneal-audit` / `boundary-audit`）由来の防御ガードを導入 (#7):
+  - **Lean 4 コンパイラ・elaborator 抜け道の静的プリフライト拒否 & 完全ホワイトリスト**: `#print axioms` の完全ホワイトリストに加え、`native_decide`（`Lean.ofReduceBool` / `Lean.trustCompiler`）、実行時すり替え属性（`@[implemented_by` / `@[extern` / `@[csimp`）、elaboration メタプログラム・非安全定義（`run_cmd` / `by_elab` / `elab` / `macro` / `initialize` / `builtin_initialize` / `unsafe`）の機械拒否規律を追加。
+  - **Statement-Origin Separation（定理主張の出自分離）と抽出生成 `.lean` の無改変ロック**: トップレベル定理の statement への証明補助ラッパー混入禁止と、Aeneas 生出力（`.raw.lean`）の宣言本体 byte 一致検証を標準化。
+  - **Sticky Fingers のコメント盲目 2 パス監査（Comment-Blind Two-Pass Audit）**: コメント・`// SAFETY:`・README を一旦未信頼データとして伏せ、実コードの型・分岐・演算から不変条件を先に逆算してから定理・信頼境界と照合する確証バイアス排除手順と回帰テストを追加。
+
 ## [0.23.2] - 2026-12-08
 
 ### Changed
